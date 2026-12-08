@@ -1,25 +1,44 @@
 import torch
+
+import config
 from model import GPT
-n_embd = 64
-n_head = 4
-n_layer = 4
-block_size = 64
-dropout = 0.1
-device = "cuda" if torch.cuda.is_available() else "cpu"
+from tokenizer import get_tokenizer
+
+device = config.device
 torch.manual_seed(42)
-with open("input.txt", "r", encoding="utf-8") as f:
-    text = f.read()
-chars = sorted(list(set(text)))
-vocab_size = len(chars)
-stoi = {ch: i for i, ch in enumerate(chars)}
-itos = {i: ch for i, ch in enumerate(chars)}
-def encode(s):
-    return [stoi[c] for c in s]
-def decode(ids):
-    return "".join([itos[i] for i in ids])
-model = GPT(vocab_size, n_embd, n_head, n_layer, block_size, dropout).to(device)
-model.load_state_dict(torch.load("model.pt", map_location=device))
+
+tok = get_tokenizer()
+
+checkpoint = torch.load(config.model_path, map_location=device)
+
+if "model_state" in checkpoint:
+    # New format: weights + config saved together
+    cfg = checkpoint["config"]
+    state = checkpoint["model_state"]
+else:
+    # Old format: only weights, so use values from config.py
+    cfg = {
+        "vocab_size": tok.vocab_size,
+        "n_embd": config.n_embd,
+        "n_head": config.n_head,
+        "n_layer": config.n_layer,
+        "block_size": config.block_size,
+        "dropout": config.dropout,
+    }
+    state = checkpoint
+
+model = GPT(
+    cfg["vocab_size"],
+    cfg["n_embd"],
+    cfg["n_head"],
+    cfg["n_layer"],
+    cfg["block_size"],
+    cfg["dropout"],
+).to(device)
+model.load_state_dict(state)
 model.eval()
-context = torch.tensor([encode("ROMEO:")], dtype=torch.long, device=device)
+
+context = torch.tensor([tok.encode("ROMEO:")], dtype=torch.long, device=device)
 output = model.generate(context, max_new_tokens=500, temperature=0.8)
-print(decode(output[0].tolist()))
+
+print(tok.decode(output[0].tolist()))
