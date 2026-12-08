@@ -1,5 +1,7 @@
 # Mini-GPT: A Character-Level GPT Trained From Scratch
 
+Repository: https://github.com/divya234-hue/mini-gpt-from-scratch
+
 A small GPT (decoder-only Transformer) built and trained from scratch in PyTorch on the Tiny Shakespeare dataset. No pretrained weights, no high-level libraries: tokenizer, self-attention, transformer blocks, training loop and text generation are all written by hand.
 
 ## Highlights
@@ -70,7 +72,7 @@ The model learns the play format (speaker names, colons, line breaks) and many r
 ## Project Structure
 
 ```
-mini-gpt/
+mini-gpt-from-scratch/
 ├── input.txt              # Tiny Shakespeare dataset
 ├── check_setup.py         # Verifies PyTorch installation
 ├── data_tokenizer.py      # Character-level tokenizer demo
@@ -88,8 +90,8 @@ mini-gpt/
 ## Setup (Windows, PowerShell)
 
 ```powershell
-git clone <your-repo-url>
-cd mini-gpt
+git clone https://github.com/divya234-hue/mini-gpt-from-scratch.git
+cd mini-gpt-from-scratch
 python -m venv venv
 .\venv\Scripts\Activate.ps1
 pip install -r requirements.txt
