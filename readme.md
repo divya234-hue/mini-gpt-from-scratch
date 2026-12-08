@@ -6,14 +6,17 @@ A small GPT (decoder-only Transformer) built and trained from scratch in PyTorch
 
 ## Highlights
 
-- Character-level tokenizer (65-character vocabulary)
+- Character-level tokenizer (65-character vocabulary) as a reusable `CharTokenizer` class
 - Causal multi-head self-attention (4 heads)
 - 4 Transformer blocks with residual connections, LayerNorm and dropout
 - AdamW training with train/validation evaluation
 - Autoregressive text generation with temperature, top-k and top-p (nucleus) sampling
+- Single `config.py` for all settings, and checkpoints that store weights together with the model config
 - Trains in about 5 minutes on a CPU (no GPU needed)
 
 ## Model Configuration
+
+All settings live in `config.py`.
 
 | Setting | Value |
 |---|---|
@@ -92,17 +95,19 @@ More filtering gives cleaner but less varied text. Sampling can remove unlikely 
 
 ```
 mini-gpt-from-scratch/
-├── input.txt              # Tiny Shakespeare dataset
-├── check_setup.py         # Verifies PyTorch installation
-├── data_tokenizer.py      # Character-level tokenizer demo
-├── data_batches.py        # Train/val split and batch creation
-├── attention_demo.py      # Self-attention demo with causal mask
+├── config.py              # All hyperparameters and file paths
+├── tokenizer.py           # CharTokenizer class (encode / decode)
 ├── model.py               # GPT model (Head, MultiHeadAttention, Block, GPT)
-├── train.py               # Training loop, saves model.pt
+├── train.py               # Training loop, saves model.pt (weights + config)
 ├── generate.py            # Generates text from the trained model
 ├── temperature_test.py    # Compares temperatures 0.3, 0.8 and 1.5
 ├── sampling_test.py       # Compares top-k and top-p sampling
-├── model.pt               # Trained weights (about 1 MB)
+├── check_setup.py         # Verifies PyTorch installation
+├── data_tokenizer.py      # Early tokenizer demo (learning step)
+├── data_batches.py        # Early batching demo (learning step)
+├── attention_demo.py      # Self-attention demo with causal mask
+├── input.txt              # Tiny Shakespeare dataset
+├── model.pt               # Trained checkpoint (about 1 MB)
 ├── requirements.txt
 └── README.md
 ```
@@ -161,14 +166,17 @@ Train from scratch (about 5 minutes on CPU, overwrites `model.pt`):
 python train.py
 ```
 
+To train a different size, edit the values in `config.py` and run `train.py` again. The checkpoint stores the model config, so `generate.py` rebuilds the correct model size automatically.
+
 ## How It Works
 
-1. **Tokenizer:** each unique character is mapped to an integer.
+1. **Tokenizer:** each unique character is mapped to an integer by `CharTokenizer`.
 2. **Batches:** random chunks of 64 characters are the input `x`, and the same chunk shifted by one character is the target `y`.
 3. **Model:** token and position embeddings go through 4 Transformer blocks, then a linear layer gives scores for the next character.
 4. **Causal mask:** each position can only attend to earlier positions, so the model cannot see the future.
 5. **Training:** cross-entropy loss between predicted and actual next character, optimized with AdamW.
-6. **Generation:** predict the next character, filter with top-k / top-p, sample, append it, and repeat.
+6. **Checkpoint:** `model.pt` stores the weights and the model config together.
+7. **Generation:** predict the next character, filter with top-k / top-p, sample, append it, and repeat.
 
 ## Limitations
 
@@ -181,7 +189,7 @@ python train.py
 - Larger model (more layers, bigger embeddings, longer context)
 - Subword tokenization (BPE)
 - Learning rate scheduling and gradient clipping
-- Shared config and tokenizer modules to remove duplicated code
+- Loss curve plot
 - GPU training
 
 ## Acknowledgements
