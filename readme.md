@@ -10,7 +10,7 @@ A small GPT (decoder-only Transformer) built and trained from scratch in PyTorch
 - Causal multi-head self-attention (4 heads)
 - 4 Transformer blocks with residual connections, LayerNorm and dropout
 - AdamW training with train/validation evaluation
-- Autoregressive text generation with temperature sampling
+- Autoregressive text generation with temperature, top-k and top-p (nucleus) sampling
 - Trains in about 5 minutes on a CPU (no GPU needed)
 
 ## Model Configuration
@@ -61,6 +61,14 @@ Home, me to hing the hold, a whought how not brown not hear,
 
 The model learns the play format (speaker names, colons, line breaks) and many real English words. Many words are still made up because the model is tiny, character-level and trained for only a few minutes.
 
+## Sampling Experiments
+
+Generation is autoregressive: predict the next character, sample from the probabilities, append it, and repeat. Three controls shape the sampling:
+
+- **Temperature:** divides the logits. Low values give safe, repetitive text. High values give diverse but noisier text.
+- **Top-k:** keeps only the `k` most probable characters and sets the rest to zero probability.
+- **Top-p (nucleus):** keeps the smallest set of characters whose total probability reaches `p`. It adapts to how confident the model is.
+
 ### Effect of temperature
 
 | Temperature | Behaviour |
@@ -68,6 +76,17 @@ The model learns the play format (speaker names, colons, line breaks) and many r
 | 0.3 | Safe but repetitive ("the heart the come the...") |
 | 0.8 | Balanced, best quality |
 | 1.5 | Very random, more gibberish |
+
+### Effect of top-k and top-p (same seed, 250 characters)
+
+| Setting | Observation |
+|---|---|
+| Temperature 1.0, no filter | Most noise: invented speaker names and stray characters |
+| Top-k = 10 | Fewer odd characters and cleaner speaker names |
+| Top-p = 0.9 | Cleanest punctuation and line structure |
+| Temp 0.8 + top-k 20 + top-p 0.9 | Safest, but more repetitive |
+
+More filtering gives cleaner but less varied text. Sampling can remove unlikely characters, but it cannot make a small model smarter: invented words remain because the model itself is tiny and character-level.
 
 ## Project Structure
 
@@ -82,6 +101,7 @@ mini-gpt-from-scratch/
 ├── train.py               # Training loop, saves model.pt
 ├── generate.py            # Generates text from the trained model
 ├── temperature_test.py    # Compares temperatures 0.3, 0.8 and 1.5
+├── sampling_test.py       # Compares top-k and top-p sampling
 ├── model.pt               # Trained weights (about 1 MB)
 ├── requirements.txt
 └── README.md
@@ -123,6 +143,18 @@ Compare temperatures:
 python temperature_test.py
 ```
 
+Compare top-k and top-p sampling:
+
+```powershell
+python sampling_test.py
+```
+
+Use the sampling options in your own code:
+
+```python
+output = model.generate(context, max_new_tokens=300, temperature=0.8, top_k=20, top_p=0.9)
+```
+
 Train from scratch (about 5 minutes on CPU, overwrites `model.pt`):
 
 ```powershell
@@ -136,7 +168,7 @@ python train.py
 3. **Model:** token and position embeddings go through 4 Transformer blocks, then a linear layer gives scores for the next character.
 4. **Causal mask:** each position can only attend to earlier positions, so the model cannot see the future.
 5. **Training:** cross-entropy loss between predicted and actual next character, optimized with AdamW.
-6. **Generation:** predict the next character, sample from the probabilities, append it, and repeat.
+6. **Generation:** predict the next character, filter with top-k / top-p, sample, append it, and repeat.
 
 ## Limitations
 
@@ -148,8 +180,8 @@ python train.py
 
 - Larger model (more layers, bigger embeddings, longer context)
 - Subword tokenization (BPE)
-- Top-k / top-p sampling
 - Learning rate scheduling and gradient clipping
+- Shared config and tokenizer modules to remove duplicated code
 - GPU training
 
 ## Acknowledgements
