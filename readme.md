@@ -1,0 +1,156 @@
+# Mini-GPT: A Character-Level GPT Trained From Scratch
+
+A small GPT (decoder-only Transformer) built and trained from scratch in PyTorch on the Tiny Shakespeare dataset. No pretrained weights, no high-level libraries: tokenizer, self-attention, transformer blocks, training loop and text generation are all written by hand.
+
+## Highlights
+
+- Character-level tokenizer (65-character vocabulary)
+- Causal multi-head self-attention (4 heads)
+- 4 Transformer blocks with residual connections, LayerNorm and dropout
+- AdamW training with train/validation evaluation
+- Autoregressive text generation with temperature sampling
+- Trains in about 5 minutes on a CPU (no GPU needed)
+
+## Model Configuration
+
+| Setting | Value |
+|---|---|
+| Parameters | 211,777 |
+| Embedding size (`n_embd`) | 64 |
+| Attention heads (`n_head`) | 4 |
+| Layers (`n_layer`) | 4 |
+| Context length (`block_size`) | 64 |
+| Batch size | 32 |
+| Dropout | 0.1 |
+| Optimizer | AdamW (lr = 1e-3) |
+| Training steps | 3000 |
+
+## Results
+
+Training on CPU took about 294 seconds.
+
+| Step | Train loss | Val loss |
+|---|---|---|
+| 0 | 4.3399 | 4.3492 |
+| 500 | 2.2512 | 2.2647 |
+| 1000 | 2.0195 | 2.0575 |
+| 1500 | 1.8674 | 1.9523 |
+| 2000 | 1.7742 | 1.8853 |
+| 2500 | 1.7290 | 1.8544 |
+| 3000 | 1.6739 | 1.8206 |
+
+The starting loss (about 4.3) is close to random guessing over 65 characters (ln 65 = 4.17). The loss falls steadily, which shows the model is learning.
+
+## Sample Output
+
+Prompt: `ROMEO:` (temperature 0.8)
+
+```
+ROMEO:
+As look shall, you more hear and on the bend.
+
+CAMILLLO:
+My go laid the dreath the mair to graces,
+
+DUKE VINCENTIO:
+Away
+Home, me to hing the hold, a whought how not brown not hear,
+```
+
+The model learns the play format (speaker names, colons, line breaks) and many real English words. Many words are still made up because the model is tiny, character-level and trained for only a few minutes.
+
+### Effect of temperature
+
+| Temperature | Behaviour |
+|---|---|
+| 0.3 | Safe but repetitive ("the heart the come the...") |
+| 0.8 | Balanced, best quality |
+| 1.5 | Very random, more gibberish |
+
+## Project Structure
+
+```
+mini-gpt/
+├── input.txt              # Tiny Shakespeare dataset
+├── check_setup.py         # Verifies PyTorch installation
+├── data_tokenizer.py      # Character-level tokenizer demo
+├── data_batches.py        # Train/val split and batch creation
+├── attention_demo.py      # Self-attention demo with causal mask
+├── model.py               # GPT model (Head, MultiHeadAttention, Block, GPT)
+├── train.py               # Training loop, saves model.pt
+├── generate.py            # Generates text from the trained model
+├── temperature_test.py    # Compares temperatures 0.3, 0.8 and 1.5
+├── model.pt               # Trained weights (about 1 MB)
+├── requirements.txt
+└── README.md
+```
+
+## Setup (Windows, PowerShell)
+
+```powershell
+git clone <your-repo-url>
+cd mini-gpt
+python -m venv venv
+.\venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+
+If PowerShell blocks the activation script:
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+```
+
+If `input.txt` is missing, download it:
+
+```powershell
+Invoke-WebRequest -Uri "https://raw.githubusercontent.com/karpathy/char-rnn/master/data/tinyshakespeare/input.txt" -OutFile "input.txt"
+```
+
+## Usage
+
+Generate text with the included trained model:
+
+```powershell
+python generate.py
+```
+
+Compare temperatures:
+
+```powershell
+python temperature_test.py
+```
+
+Train from scratch (about 5 minutes on CPU, overwrites `model.pt`):
+
+```powershell
+python train.py
+```
+
+## How It Works
+
+1. **Tokenizer:** each unique character is mapped to an integer.
+2. **Batches:** random chunks of 64 characters are the input `x`, and the same chunk shifted by one character is the target `y`.
+3. **Model:** token and position embeddings go through 4 Transformer blocks, then a linear layer gives scores for the next character.
+4. **Causal mask:** each position can only attend to earlier positions, so the model cannot see the future.
+5. **Training:** cross-entropy loss between predicted and actual next character, optimized with AdamW.
+6. **Generation:** predict the next character, sample from the probabilities, append it, and repeat.
+
+## Limitations
+
+- Character-level modeling, so words are often misspelled or invented.
+- Very small model and very short training.
+- Trained only on Shakespeare, so it only imitates that style.
+
+## Future Improvements
+
+- Larger model (more layers, bigger embeddings, longer context)
+- Subword tokenization (BPE)
+- Top-k / top-p sampling
+- Learning rate scheduling and gradient clipping
+- GPU training
+
+## Acknowledgements
+
+- Dataset: Tiny Shakespeare, from Andrej Karpathy's `char-rnn` repository.
+- The architecture follows the standard GPT design, inspired by Andrej Karpathy's "Let's build GPT" tutorial.
